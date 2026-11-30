@@ -135,6 +135,21 @@ class CVDetector:
         for p_str in raw_paths:
             path = Path(p_str)
             if not path.exists():
+                # Resolve model paths whether launched from root, backend/, or subdirectories
+                candidates = [
+                    Path(__file__).resolve().parent.parent.parent / p_str.lstrip("./"),
+                    Path.cwd() / "backend" / p_str.lstrip("./"),
+                    Path.cwd() / p_str.lstrip("./"),
+                    Path(__file__).resolve().parent.parent.parent / "data" / "models" / Path(p_str).name,
+                    Path.cwd() / "backend" / "data" / "models" / Path(p_str).name,
+                    Path.cwd() / "data" / "models" / Path(p_str).name,
+                ]
+                for cand in candidates:
+                    if cand.exists():
+                        path = cand
+                        break
+
+            if not path.exists():
                 logger.warning(f"Model path '{p_str}' not found on disk. Skipping.")
                 continue
             try:

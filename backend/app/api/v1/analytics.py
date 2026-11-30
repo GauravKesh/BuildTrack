@@ -100,8 +100,20 @@ async def get_predictions(
     else:
         history = [float(r.incidents_count) for r in records]
 
+    # Domain bounds: compliance and uptime are bounded to [0%, 100%]; incidents cannot be negative
+    min_bound = 0.0
+    max_bound = 100.0 if metric in ("ppe_compliance", "uptime") else None
+    # For multi-day horizons (e.g. 7 days = 168 hours), apply subtle damping to prevent runaway linear divergence
+    damp_factor = 0.98 if horizon_days > 1 else 1.0
+
     # Rollups are hourly, so a horizon of N days is N * 24 steps
-    pred = analytics_engine.predict_forecast(history, horizon_steps=horizon_days * 24)
+    pred = analytics_engine.predict_forecast(
+        history,
+        horizon_steps=horizon_days * 24,
+        min_bound=min_bound,
+        max_bound=max_bound,
+        damp_factor=damp_factor,
+    )
     return PredictionResponse(
         metric=metric,
         horizon_days=horizon_days,

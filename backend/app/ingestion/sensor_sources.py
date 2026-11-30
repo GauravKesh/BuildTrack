@@ -41,22 +41,51 @@ def parse_readings(payload: Any) -> List[Dict[str, Any]]:
         return [r for item in payload for r in parse_readings(item)]
     if not isinstance(payload, dict):
         return []
-    for wrapper in ("reading", "data"):
+    for wrapper in ("reading", "data", "payload", "result", "telemetry"):
         if isinstance(payload.get(wrapper), (dict, list)):
             return parse_readings(payload[wrapper])
-    value = payload.get("value")
-    if isinstance(value, bool) or value is None:
+
+    # 1. Search for value candidate under common IoT payload conventions
+    value = None
+    for val_key in ("value", "val", "reading", "level", "metric", "v"):
+        candidate = payload.get(val_key)
+        if candidate is not None and not isinstance(candidate, bool):
+            try:
+                value = float(candidate)
+                break
+            except (TypeError, ValueError):
+                continue
+
+    # 2. Check if the payload is structured directly with metric-named keys
+    if value is None:
+        for metric_key in (
+            "temperature", "temp", "gas", "co2", "humidity",
+            "noise", "vibration", "tilt", "dust", "pm25", "pm10", "pressure"
+        ):
+            candidate = payload.get(metric_key)
+            if candidate is not None and not isinstance(candidate, bool):
+                try:
+                    value = float(candidate)
+                    break
+                except (TypeError, ValueError):
+                    continue
+
+    if value is None:
         return []
-    try:
-        value = float(value)
-    except (TypeError, ValueError):
-        return []
+
+    ts = (
+        payload.get("ts")
+        or payload.get("timestamp")
+        or payload.get("time")
+        or payload.get("datetime")
+        or payload.get("created_at")
+    )
     return [{
         "value": value,
-        "unit": payload.get("unit"),
-        "ts": payload.get("ts") or payload.get("timestamp"),
-        "battery": payload.get("battery"),
-        "type": payload.get("type"),
+        "unit": payload.get("unit") or payload.get("u"),
+        "ts": ts,
+        "battery": payload.get("battery") or payload.get("batt"),
+        "type": payload.get("type") or payload.get("sensor_type"),
     }]
 
 

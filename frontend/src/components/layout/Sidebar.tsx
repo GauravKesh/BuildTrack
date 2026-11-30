@@ -159,8 +159,8 @@ export function Sidebar() {
                         "group relative flex items-center rounded-lg text-[13.5px] transition-colors",
                         isCollapsed ? "justify-center h-10" : "gap-3 px-2.5 h-9",
                         isActive
-                          ? "bg-zinc-100 text-zinc-900 font-semibold dark:bg-zinc-900 dark:text-zinc-50"
-                          : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900/60 dark:hover:text-zinc-100"
+                          ? "bg-amber-500/10 text-amber-600 font-semibold dark:bg-amber-500/15 dark:text-amber-400"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
                       )}
                     >
                       {isActive && (

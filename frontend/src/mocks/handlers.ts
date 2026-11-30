@@ -582,4 +582,75 @@ export const handlers = [
       },
     });
   }),
+
+  // Test camera connection
+  http.post("*/api/v1/cameras/test-connection", async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as any;
+    const url = body?.stream_url || "";
+    if (url.includes("missing") || url.includes("error")) {
+      return HttpResponse.json({ ok: false, error: "Stream unavailable or connection refused" });
+    }
+    return HttpResponse.json({
+      ok: true,
+      width: 1920,
+      height: 1080,
+      fps: 15,
+    });
+  }),
+
+  // Test sensor source
+  http.post("*/api/v1/sensors/test-source", async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as any;
+    const url = body?.url || "";
+    if (url.includes("unreachable") || url.includes("error")) {
+      return HttpResponse.json({ ok: false, error: "Device endpoint connection timed out" });
+    }
+    const isSSE = url.includes("stream") || url.includes("sse");
+    return HttpResponse.json({
+      ok: true,
+      format: isSSE ? "sse" : "json",
+      value: 14.8,
+      unit: body?.sensor_type === "gas" ? "ppm" : body?.sensor_type === "noise" ? "dB" : "µg/m³",
+      ts: new Date().toISOString(),
+      elapsed_ms: 32,
+      warnings: [],
+    });
+  }),
+
+  // Add camera to site
+  http.post("*/api/v1/sites/:siteId/cameras", async ({ request, params }) => {
+    const body = (await request.json().catch(() => ({}))) as any;
+    return HttpResponse.json(
+      {
+        id: `cam-${Date.now()}`,
+        site_id: params.siteId,
+        camera_code: body.camera_code || "CAM-01",
+        name: body.name || "Gate Camera",
+        stream_url: body.stream_url,
+        fps: body.fps || 10,
+        status: "active",
+        created_at: new Date().toISOString(),
+      },
+      { status: 201 }
+    );
+  }),
+
+  // Add sensor to site
+  http.post("*/api/v1/sites/:siteId/sensors", async ({ request, params }) => {
+    const body = (await request.json().catch(() => ({}))) as any;
+    return HttpResponse.json(
+      {
+        id: `sens-${Date.now()}`,
+        site_id: params.siteId,
+        sensor_code: body.sensor_code || "SENS-01",
+        name: body.name || "Test Sensor",
+        sensor_type: body.sensor_type || "gas",
+        unit: body.unit || "ppm",
+        source_url: body.source_url || null,
+        status: "active",
+        created_at: new Date().toISOString(),
+      },
+      { status: 201 }
+    );
+  }),
 ];

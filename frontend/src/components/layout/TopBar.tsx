@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Search, Maximize, Bell, LogOut, User, Building2, MapPin, ChevronDown, Menu, PlugZap, Volume2, VolumeX } from "lucide-react";
+import { Search, Maximize, Bell, LogOut, User, Building2, MapPin, ChevronDown, Menu, PlugZap, Volume2, VolumeX, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ import { useUiStore } from "@/stores/uiStore";
 import { StatusDot } from "@/components/common/StatusDot";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { ConnectSourceModal } from "@/components/devices/ConnectSourceModal";
+import { DemoSourcesDrawer } from "@/components/devices/DemoSourcesDrawer";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { normalizeList } from "@/lib/utils";
@@ -174,16 +175,38 @@ export function TopBar() {
         <Button variant="outline" size="icon" onClick={openSearch} className={`md:hidden ${iconButton}`} aria-label="Search">
           <Search className="h-4 w-4" />
         </Button>
+        <div className="md:hidden">
+          <DemoSourcesDrawer
+            trigger={
+              <Button variant="outline" size="icon" className={iconButton} title="Help: Demo Sources">
+                <HelpCircle className="h-4 w-4 text-amber-500" />
+              </Button>
+            }
+          />
+        </div>
 
         <span className="hidden sm:flex h-9 w-6 items-center justify-center" title={`Live updates: ${connectionStatus}`}>
           <StatusDot status={connectionStatus} size="sm" pulse={connectionStatus === "connected"} />
         </span>
 
-        <div className="hidden md:block">
+        <div className="hidden md:flex items-center gap-1.5">
           <ConnectSourceModal
             trigger={
               <Button variant="outline" size="icon" className={iconButton} title="Connect a data source">
                 <PlugZap className="h-4 w-4" />
+              </Button>
+            }
+          />
+          <DemoSourcesDrawer
+            trigger={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 px-2.5 text-xs font-semibold border-amber-500/40 text-amber-500 hover:bg-amber-500/10 cursor-pointer"
+                title="Help: Demo Sources & Feeds"
+              >
+                <HelpCircle className="h-4 w-4" />
+                <span className="hidden sm:inline">Demo Help</span>
               </Button>
             }
           />

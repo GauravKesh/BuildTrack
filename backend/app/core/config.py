@@ -110,10 +110,10 @@ class Settings(BaseSettings):
     # Feature Flags & Modes
     FEATURE_TIMESCALE: bool = False
     FEATURE_POSTGIS: bool = False
-    CV_MODE: Literal["mock", "yolo"] = "mock"
-    CV_MODEL_PATH: str = "./data/models/yolov8n.pt"
-    CV_MODEL_PATHS: Optional[str] = "./data/models/yolov8n.pt,./data/models/construction_ppe.pt"
-    CV_CONFIDENCE_THRESHOLD: float = 0.45
+    CV_MODE: Literal["mock", "yolo"] = "yolo"
+    CV_MODEL_PATH: str = "./data/models/construction_ppe.pt"
+    CV_MODEL_PATHS: Optional[str] = "./data/models/construction_ppe.pt,./data/models/yolov8n.pt,./data/models/hardhat_head.pt"
+    CV_CONFIDENCE_THRESHOLD: float = 0.35
     CV_INFERENCE_FPS: int = 2
     # Where camera URLs of the form "/videos/<file>" are found on disk (the browser
     # serves the same files via frontend/public/videos). Defaults to <repo>/videos.

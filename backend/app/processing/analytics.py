@@ -187,13 +187,22 @@ class AnalyticsEngine:
         }
 
     def predict_forecast(
-        self, historical_values: List[float], horizon_steps: int = 7
+        self,
+        historical_values: List[float],
+        horizon_steps: int = 7,
+        min_bound: Optional[float] = None,
+        max_bound: Optional[float] = None,
+        damp_factor: float = 1.0,
     ) -> Dict[str, Any]:
         """
         Ordinary-least-squares linear trend on equally spaced observations, extrapolated
         `horizon_steps` steps past the last observation, with a 95% prediction interval
         (Student-t, n-2 degrees of freedom). The trend is reported as increasing or
         decreasing only when the slope's 95% confidence interval excludes zero.
+
+        Supports optional `damp_factor` (< 1.0) to prevent unrealistic runaway divergence
+        over large horizons, and `min_bound`/`max_bound` clamping to enforce domain bounds
+        (e.g. 0-100% compliance/uptime, non-negative incident counts).
 
         With fewer than 3 observations no forecast is produced (insufficient_data);
         nothing is fabricated.
@@ -213,9 +222,15 @@ class AnalyticsEngine:
         y = np.array(values, dtype=float)
         slope, intercept = np.polyfit(x, y, 1)
 
-        # Last observation is at x = n - 1, so h steps ahead is x0 = n - 1 + h
-        x0 = (n - 1) + horizon_steps
-        forecast = float(slope * x0 + intercept)
+        # Base observation is at x = n - 1
+        # When damp_factor < 1.0, apply geometric damping: sum_{i=1}^h phi^i
+        if 0.0 < damp_factor < 1.0 and horizon_steps > 1:
+            effective_h = float(sum(damp_factor ** i for i in range(1, horizon_steps + 1)))
+        else:
+            effective_h = float(horizon_steps)
+
+        last_fitted = float(slope * (n - 1) + intercept)
+        forecast = float(last_fitted + slope * effective_h)
 
         residuals = y - (slope * x + intercept)
         dof = n - 2
@@ -224,7 +239,8 @@ class AnalyticsEngine:
         sxx = float(np.sum((x - x_mean) ** 2))
         t_crit = _t_critical_95(dof)
 
-        pred_se = s_err * np.sqrt(1.0 + 1.0 / n + (x0 - x_mean) ** 2 / sxx)
+        x_eval = (n - 1) + effective_h
+        pred_se = s_err * np.sqrt(1.0 + 1.0 / n + (x_eval - x_mean) ** 2 / sxx)
         lower = forecast - t_crit * pred_se
         upper = forecast + t_crit * pred_se
 
@@ -235,6 +251,20 @@ class AnalyticsEngine:
             direction = "decreasing"
         else:
             direction = "stable"
+
+        # Apply domain bounding if configured
+        if min_bound is not None:
+            forecast = max(min_bound, forecast)
+            lower = max(min_bound, lower)
+            upper = max(min_bound, upper)
+        if max_bound is not None:
+            forecast = min(max_bound, forecast)
+            lower = min(max_bound, lower)
+            upper = min(max_bound, upper)
+
+        # Guarantee confidence interval ordering
+        lower = min(lower, forecast)
+        upper = max(upper, forecast)
 
         return {
             "current_value": round(float(y[-1]), 2),

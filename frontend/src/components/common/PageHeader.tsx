@@ -14,13 +14,13 @@ export function PageHeader({ title, description, children, badge, className }: P
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-1", className)}>
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
             {title}
           </h1>
           {badge}
         </div>
         {description && (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-2xl">
+          <p className="text-sm text-zinc-600 dark:text-zinc-300 max-w-2xl leading-relaxed">
             {description}
           </p>
         )}
