@@ -92,7 +92,21 @@ class CVDetector:
         self.model_paths: Optional[str] = None
         self.models: List[Tuple[Any, str]] = []  # List of (YOLO instance, model_filename)
         self.detector_name: str = "mock"
+        self.device: str = self._get_optimal_device()
         self._init_models()
+
+    def _get_optimal_device(self) -> str:
+        try:
+            import torch
+            if torch.cuda.is_available():
+                return "cuda"
+            if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+                return "mps"
+            # Set thread budget for fast multi-core CPU execution
+            torch.set_num_threads(min(4, torch.get_num_threads()))
+        except Exception:
+            pass
+        return "cpu"
 
     def unload(self) -> None:
         """Unloads models and releases GPU/RAM memory."""
@@ -173,7 +187,23 @@ class CVDetector:
             )
 
         self.detector_name = f"yolo:{'+'.join(loaded_names)}"
-        logger.info(f"CVDetector initialized in multi-model mode: {self.detector_name}")
+        logger.info(f"CVDetector initialized in multi-model mode: {self.detector_name} on {self.device}")
+        self._warmup_models()
+
+    def _warmup_models(self) -> None:
+        """Runs a synthetic inference pass once at init so subsequent frames have zero JIT allocation overhead."""
+        if not self.models:
+            return
+        import numpy as np
+        import torch
+        dummy = np.zeros((settings.CV_INPUT_SIZE, settings.CV_INPUT_SIZE, 3), dtype=np.uint8)
+        try:
+            with torch.inference_mode():
+                for model, _ in self.models:
+                    model(dummy, imgsz=settings.CV_INPUT_SIZE, device=self.device, verbose=False)
+            logger.info(f"YOLO models warmed up at imgsz={settings.CV_INPUT_SIZE} on {self.device}.")
+        except Exception as e:
+            logger.debug(f"Model warmup skipped: {e}")
 
     async def detect(
         self,
