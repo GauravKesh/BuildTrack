@@ -210,6 +210,7 @@ class CVDetector:
         image_bytes: Optional[bytes] = None,
         frame_ndarray: Optional[Any] = None,
         simulate_violation: Optional[bool] = None,
+        camera_id: str = "default",
     ) -> Dict[str, Any]:
         """
         Runs detection asynchronously in a thread pool. Supports direct numpy frames to skip
@@ -233,6 +234,7 @@ class CVDetector:
                 self._run_yolo_inference,
                 image_bytes=image_bytes,
                 frame_ndarray=frame_ndarray,
+                camera_id=camera_id,
             )
             detector = self.detector_name
         else:
@@ -242,7 +244,12 @@ class CVDetector:
                 simulate_violation=simulate_violation,
             )
             # Evaluate mock detections using rules to keep return schema uniform
-            result = evaluate_frame_ppe(detections, proximity_margin=settings.MACHINERY_PROXIMITY_MARGIN_PX)
+            result = evaluate_frame_ppe(
+                detections,
+                proximity_margin=settings.MACHINERY_PROXIMITY_MARGIN_PX,
+                proximity_meters=settings.MACHINERY_PROXIMITY_METERS,
+                camera_id=camera_id,
+            )
             result.update(
                 detections=detections,
                 annotated_bytes=annotated,
@@ -259,6 +266,7 @@ class CVDetector:
         self,
         image_bytes: Optional[bytes] = None,
         frame_ndarray: Optional[Any] = None,
+        camera_id: str = "default",
     ) -> Dict[str, Any]:
         import cv2
         import numpy as np
@@ -301,10 +309,12 @@ class CVDetector:
         # Merge and deduplicate detections from all active models
         merged_detections = merge_model_detections(raw_detections)
 
-        # Evaluate PPE compliance, equipment counts, and machinery proximity
+        # Evaluate PPE compliance, equipment counts, and machinery proximity with tracking and debouncing
         eval_result = evaluate_frame_ppe(
             merged_detections,
             proximity_margin=settings.MACHINERY_PROXIMITY_MARGIN_PX,
+            proximity_meters=settings.MACHINERY_PROXIMITY_METERS,
+            camera_id=camera_id,
         )
 
         # Annotate image
@@ -336,17 +346,25 @@ class CVDetector:
                 label = f"{c_norm.upper()} ({d['confidence']:.2f})"
                 cv2.putText(annotated, label, (b[0], max(15, b[1] - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 191, 0), 2)
 
-        # 2. Render person boxes with PPE status (green = compliant, red = violating)
+        # 2. Render person boxes with Track ID & Debounced PPE status
         persons = eval_result.get("persons", [])
         for p in persons:
             b = [int(v) for v in p["bbox"]]
-            is_violating = bool(p.get("missing_ppe"))
-            color = (0, 0, 240) if is_violating else (0, 210, 0)
-            cv2.rectangle(annotated, (b[0], b[1]), (b[2], b[3]), color, 2)
-            if is_violating:
-                label = f"VIOLATION: {','.join(p['missing_ppe'])}"
+            is_confirmed = p.get("is_confirmed_violation", bool(p.get("missing_ppe")))
+            has_raw_missing = bool(p.get("missing_ppe"))
+            track_id = p.get("track_id", 1)
+
+            if is_confirmed:
+                color = (0, 0, 240)  # Red - Confirmed violation
+                label = f"WORKER #{track_id}: VIOLATION ({','.join(p['missing_ppe'])})"
+            elif has_raw_missing:
+                color = (0, 165, 255)  # Orange - Debouncing / verifying
+                label = f"WORKER #{track_id}: VERIFYING ({','.join(p['missing_ppe'])})"
             else:
-                label = "COMPLIANT WORKER"
+                color = (0, 210, 0)  # Green - Compliant
+                label = f"WORKER #{track_id}: COMPLIANT"
+
+            cv2.rectangle(annotated, (b[0], b[1]), (b[2], b[3]), color, 2)
             cv2.putText(annotated, label, (b[0], max(15, b[1] - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
 
         # 3. Render PPE item boxes (hardhat, vest, etc.)
@@ -367,8 +385,14 @@ class CVDetector:
                 mc = ((mb[0] + mb[2]) // 2, (mb[1] + mb[3]) // 2)
                 # Danger connection line
                 cv2.line(annotated, pc, mc, (0, 0, 255), 2, cv2.LINE_AA)
-                # Distance badge
-                dist_txt = f"DANGER ZONE ({h_info['distance']}px)" if not h_info.get("overlapping") else "COLLISION HAZARD"
+                # Distance badge in metric meters if available
+                m_dist = h_info.get("distance_meters")
+                if m_dist is not None and m_dist > 0:
+                    dist_txt = f"STRIKE-BY HAZARD ({m_dist}m / {h_info.get('distance_px', h_info.get('distance', 0))}px)"
+                elif h_info.get("overlapping"):
+                    dist_txt = "COLLISION DANGER"
+                else:
+                    dist_txt = f"PROXIMITY ({h_info.get('distance_px', h_info.get('distance', 0))}px)"
                 cv2.putText(annotated, dist_txt, ((pc[0] + mc[0]) // 2, (pc[1] + mc[1]) // 2), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 255), 2)
 
             # Top warning banner

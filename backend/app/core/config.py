@@ -129,6 +129,18 @@ class Settings(BaseSettings):
     MACHINERY_ALERT_COOLDOWN_SECONDS: int = 180
     # Distance in pixels between worker box and machinery box to trigger proximity hazard
     MACHINERY_PROXIMITY_MARGIN_PX: float = 60.0
+    # True metric proximity threshold in physical meters
+    MACHINERY_PROXIMITY_METERS: float = 3.5
+    # Tracking and Temporal Debounce Reliability
+    CV_TRACKING_ENABLED: bool = True
+    CV_TEMPORAL_DEBOUNCE_ENABLED: bool = True
+    CV_MIN_VIOLATION_FRAMES: int = 3
+    CV_VOTING_WINDOW_FRAMES: int = 5
+    # Telemetry Signal Conditioning
+    TELEMETRY_EMA_ENABLED: bool = True
+    TELEMETRY_EMA_ALPHA: float = 0.35
+    TELEMETRY_RATE_OF_RISE_ENABLED: bool = True
+    TELEMETRY_RATE_OF_RISE_THRESHOLD: float = 12.0
     # Camera frames are pulled and served at this rate for live viewing; PPE detection
     # runs on a subset of them at the camera's own analysis rate (Camera.fps).
     CAMERA_VIEW_FPS: int = 10

@@ -17,6 +17,8 @@ from app.schemas.cv import (
     CVDetectionResponse,
     PPESummaryResponse,
     PPEViolationItem,
+    FalsePositiveFeedbackRequest,
+    FalsePositiveFeedbackResponse,
 )
 from app.storage.base import StorageDriver
 
@@ -205,4 +207,40 @@ async def update_cv_config(
         confidence_threshold=settings.CV_CONFIDENCE_THRESHOLD,
         inference_fps=settings.CV_INFERENCE_FPS,
         is_ml_available=ml_available,
+    )
+
+
+@router.post("/cv/feedback/false-positive", response_model=FalsePositiveFeedbackResponse)
+async def report_false_positive(
+    req: FalsePositiveFeedbackRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Active Learning Hard-Negative Mining:
+    Records operator false-positive feedback into persistent storage/log so false alarms
+    are added to hard-negative datasets for model fine-tuning.
+    """
+    import json
+    from pathlib import Path
+    hn_dir = Path("./data/hard_negatives")
+    hn_dir.mkdir(parents=True, exist_ok=True)
+
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "reported_by": current_user.email,
+        "camera_id": req.camera_id,
+        "violation_id": req.violation_id,
+        "violation_type": req.violation_type,
+        "snapshot_key": req.snapshot_key,
+        "notes": req.notes or "Operator marked as false positive",
+    }
+
+    record_path = hn_dir / f"fp_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{req.camera_id}.json"
+    with open(record_path, "w") as f:
+        json.dump(record, f, indent=2)
+
+    return FalsePositiveFeedbackResponse(
+        status="recorded",
+        message="False positive recorded successfully for hard-negative model fine-tuning.",
+        recorded_at=datetime.now(timezone.utc),
     )

@@ -103,11 +103,34 @@ class RuleEngine:
         else:
             now = time.time()
 
+        # Signal conditioning: Exponential Moving Average (EMA) to suppress transient analog spikes
+        eval_val = val
+        from app.core.config import settings
+        if settings.TELEMETRY_EMA_ENABLED:
+            ema_key = f"ema:{sensor_id}:{sensor_type}"
+            prev_ema_val = await r.get(ema_key)
+            if prev_ema_val:
+                try:
+                    prev_ema, prev_ts = map(float, str(prev_ema_val).split(":"))
+                    alpha = settings.TELEMETRY_EMA_ALPHA
+                    smoothed = alpha * val + (1.0 - alpha) * prev_ema
+                    await r.set(ema_key, f"{smoothed}:{now}", ex=3600)
+                    # Transient outlier rejection: If raw spike is > 2.5x smoothed without sustained rise, use smoothed
+                    if val > prev_ema * 2.5 and (now - prev_ts) < 10.0:
+                        eval_val = smoothed
+                    else:
+                        eval_val = val
+                except Exception:
+                    eval_val = val
+                    await r.set(ema_key, f"{val}:{now}", ex=3600)
+            else:
+                await r.set(ema_key, f"{val}:{now}", ex=3600)
+
         for rule in rules:
             rule_id_str = str(rule.id)
             matched = evaluate_operator(
                 op_str=rule.operator,
-                val=val,
+                val=eval_val,
                 threshold1=rule.threshold_val1,
                 threshold2=rule.threshold_val2,
             )

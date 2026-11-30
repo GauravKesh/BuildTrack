@@ -62,6 +62,7 @@ class CVService:
             image_bytes=frame_bytes,
             frame_ndarray=frame_ndarray,
             simulate_violation=simulate_violation,
+            camera_id=camera_id,
         )
         detections = result["detections"]
         compliant = result["compliant"]

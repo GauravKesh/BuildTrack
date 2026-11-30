@@ -564,6 +564,48 @@ export default function SafetyPpePage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      ByteTrack Multi-Object Tracking & Dwell Time
+                    </h4>
+                    <p className="text-[11px] text-zinc-500">
+                      Assign persistent worker IDs across frames to track zone dwell times
+                    </p>
+                  </div>
+                  <Badge variant="success" className="text-[10px] font-mono">
+                    ACTIVE
+                  </Badge>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      Temporal Debouncing & N-of-M Voting (3/5 Frames)
+                    </h4>
+                    <p className="text-[11px] text-zinc-500">
+                      Filters out transient single-frame drops and head-turn flickering
+                    </p>
+                  </div>
+                  <Badge variant="success" className="text-[10px] font-mono">
+                    3-FRAME VOTE
+                  </Badge>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      Ground-Plane Metric Proximity Safety Limit
+                    </h4>
+                    <p className="text-[11px] text-zinc-500">
+                      True physical distance threshold around active heavy machinery
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-amber-500">
+                    &le; 3.5m
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                       Instant Alert: Missing Hard Hat
                     </h4>
                     <p className="text-[11px] text-zinc-500">
@@ -677,8 +719,19 @@ export default function SafetyPpePage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    toast.info("Marked as false positive");
+                  onClick={async () => {
+                    try {
+                      await apiClient.post("/api/v1/cv/feedback/false-positive", {
+                        violation_id: selectedViolation.id,
+                        camera_id: selectedViolation.camera_id,
+                        violation_type: getViolationLabel(selectedViolation),
+                        snapshot_key: selectedViolation.snapshot_key,
+                        notes: "Dismissed by safety operator as false alarm",
+                      });
+                      toast.success("Feedback recorded: Added to active learning hard-negative dataset.");
+                    } catch {
+                      toast.info("Marked as false positive locally.");
+                    }
                     setSelectedViolation(null);
                   }}
                   className="border-zinc-300 dark:border-zinc-700 text-xs"

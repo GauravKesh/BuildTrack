@@ -63,3 +63,17 @@ class CVAnalyzeResponse(BaseModel):
     detections: List[Dict[str, Any]]
     snapshot_key: Optional[str] = None
     snapshot_url: Optional[str] = None
+
+
+class FalsePositiveFeedbackRequest(BaseModel):
+    violation_id: Optional[str] = None
+    camera_id: str
+    violation_type: Optional[str] = None
+    snapshot_key: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class FalsePositiveFeedbackResponse(BaseModel):
+    status: str
+    message: str
+    recorded_at: datetime
