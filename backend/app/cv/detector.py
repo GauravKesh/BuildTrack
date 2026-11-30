@@ -262,10 +262,11 @@ class CVDetector:
     ) -> Dict[str, Any]:
         import cv2
         import numpy as np
+        import torch
 
         # Use passed numpy frame directly or decode image bytes
         if frame_ndarray is not None:
-            img = frame_ndarray.copy()
+            img = frame_ndarray
         elif image_bytes:
             nparr = np.frombuffer(image_bytes, np.uint8)
             img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
@@ -274,39 +275,28 @@ class CVDetector:
         else:
             raise ValueError("No valid frame supplied for inference")
 
-        h, w = img.shape[:2]
-
-        # Downscale large frames (e.g. 4K) for fast inference if needed
-        infer_img = img
-        scale_x, scale_y = 1.0, 1.0
-        if w > 1280:
-            target_w = 1280
-            target_h = int(h * (1280.0 / w))
-            infer_img = cv2.resize(img, (target_w, target_h))
-            scale_x = w / float(target_w)
-            scale_y = h / float(target_h)
-
         raw_detections: List[Dict[str, Any]] = []
 
-        for model, model_name in self.models:
-            results = model(infer_img, conf=settings.CV_CONFIDENCE_THRESHOLD, verbose=False)
-            if results and len(results) > 0:
-                for box in results[0].boxes:
-                    cls_id = int(box.cls[0].item())
-                    orig_bbox = [float(v) for v in box.xyxy[0].tolist()]
-                    # Rescale coordinates back to original frame size
-                    rescaled_bbox = [
-                        round(orig_bbox[0] * scale_x, 2),
-                        round(orig_bbox[1] * scale_y, 2),
-                        round(orig_bbox[2] * scale_x, 2),
-                        round(orig_bbox[3] * scale_y, 2),
-                    ]
-                    raw_detections.append({
-                        "class_name": model.names.get(cls_id, str(cls_id)),
-                        "confidence": round(float(box.conf[0].item()), 4),
-                        "bbox": rescaled_bbox,
-                        "source_model": model_name,
-                    })
+        # High-throughput inference mode (disables autograd graph recording)
+        with torch.inference_mode():
+            for model, model_name in self.models:
+                results = model(
+                    img,
+                    imgsz=settings.CV_INPUT_SIZE,
+                    conf=settings.CV_CONFIDENCE_THRESHOLD,
+                    device=self.device,
+                    verbose=False,
+                )
+                if results and len(results) > 0:
+                    for box in results[0].boxes:
+                        cls_id = int(box.cls[0].item())
+                        bbox = [round(float(v), 2) for v in box.xyxy[0].tolist()]
+                        raw_detections.append({
+                            "class_name": model.names.get(cls_id, str(cls_id)),
+                            "confidence": round(float(box.conf[0].item()), 4),
+                            "bbox": bbox,
+                            "source_model": model_name,
+                        })
 
         # Merge and deduplicate detections from all active models
         merged_detections = merge_model_detections(raw_detections)
