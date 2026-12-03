@@ -2,7 +2,21 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Search, Maximize, Bell, LogOut, User, Building2, MapPin, ChevronDown, Menu, PlugZap, Volume2, VolumeX, HelpCircle } from "lucide-react";
+import {
+  Search,
+  Maximize,
+  Bell,
+  LogOut,
+  User,
+  Building2,
+  MapPin,
+  ChevronDown,
+  Menu,
+  PlugZap,
+  Volume2,
+  VolumeX,
+  HelpCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,12 +35,13 @@ import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { ConnectSourceModal } from "@/components/devices/ConnectSourceModal";
 import { DemoSourcesDrawer } from "@/components/devices/DemoSourcesDrawer";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
 import { normalizeList } from "@/lib/utils";
-import { toast } from "sonner";
 import { soundManager } from "@/lib/audio/soundEffects";
 
-const iconButton = "h-9 w-9 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300";
+const iconButton =
+  "h-9 w-9 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300";
 
 export function TopBar() {
   const router = useRouter();
@@ -38,21 +53,33 @@ export function TopBar() {
   const setActiveSite = useProjectStore((s) => s.setActiveSite);
   const connectionStatus = useLiveStore((s) => s.connectionStatus);
   const liveAlerts = useLiveStore((s) => s.liveAlerts);
+  const clearLiveAlerts = useLiveStore((s) => s.clearLiveAlerts);
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
   const [audioEnabled, setAudioEnabled] = React.useState(true);
 
   React.useEffect(() => {
     setAudioEnabled(soundManager.isEnabled());
     const handleAudioChange = () => setAudioEnabled(soundManager.isEnabled());
-    window.addEventListener("buildtrack:audio_settings_changed", handleAudioChange);
-    return () => window.removeEventListener("buildtrack:audio_settings_changed", handleAudioChange);
+    window.addEventListener(
+      "buildtrack:audio_settings_changed",
+      handleAudioChange,
+    );
+    return () =>
+      window.removeEventListener(
+        "buildtrack:audio_settings_changed",
+        handleAudioChange,
+      );
   }, []);
 
   const toggleAudio = () => {
     const next = !audioEnabled;
     soundManager.setEnabled(next);
     setAudioEnabled(next);
-    toast.info(next ? "Notification audio alerts enabled" : "Notification audio alerts muted");
+    toast.info(
+      next
+        ? "Notification audio alerts enabled"
+        : "Notification audio alerts muted",
+    );
   };
 
   const { data: projectsData } = useQuery<any>({
@@ -64,7 +91,8 @@ export function TopBar() {
 
   const { data: sitesData } = useQuery<any>({
     queryKey: ["project-sites", activeProjectId],
-    queryFn: () => apiClient.get<any>(`/api/v1/projects/${activeProjectId}/sites`),
+    queryFn: () =>
+      apiClient.get<any>(`/api/v1/projects/${activeProjectId}/sites`),
     enabled: Boolean(activeProjectId),
   });
   const sites = normalizeList<any>(sitesData);
@@ -84,7 +112,9 @@ export function TopBar() {
   };
 
   const openSearch = () => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }));
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "k", metaKey: true }),
+    );
   };
 
   return (
@@ -103,10 +133,15 @@ export function TopBar() {
       <div className="flex min-w-0 items-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-9 min-w-0 gap-2 px-2 text-sm font-semibold">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 min-w-0 gap-2 px-2 text-sm font-semibold"
+            >
               <Building2 className="h-4 w-4 shrink-0 text-amber-500" />
               <span className="truncate max-w-[110px] sm:max-w-[220px]">
-                {currentProject?.name ?? (projects.length ? "Select project" : "No projects")}
+                {currentProject?.name ??
+                  (projects.length ? "Select project" : "No projects")}
               </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             </Button>
@@ -118,29 +153,45 @@ export function TopBar() {
               <DropdownMenuItem
                 key={p.id}
                 onClick={() => setActiveProject(p.id)}
-                className={p.id === activeProjectId ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold" : ""}
+                className={
+                  p.id === activeProjectId
+                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold"
+                    : ""
+                }
               >
                 <div className="flex flex-col">
                   <span>{p.name}</span>
-                  <span className="text-[11px] text-zinc-400 font-mono">{p.code}</span>
+                  <span className="text-[11px] text-zinc-400 font-mono">
+                    {p.code}
+                  </span>
                 </div>
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push("/projects")} className="text-xs font-medium">
+            <DropdownMenuItem
+              onClick={() => router.push("/projects")}
+              className="text-xs font-medium"
+            >
               Manage projects…
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <span className="hidden sm:inline text-zinc-300 dark:text-zinc-700">/</span>
+        <span className="hidden sm:inline text-zinc-300 dark:text-zinc-700">
+          /
+        </span>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="hidden sm:flex h-9 min-w-0 gap-2 px-2 text-sm">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden sm:flex h-9 min-w-0 gap-2 px-2 text-sm"
+            >
               <MapPin className="h-4 w-4 shrink-0 text-zinc-400" />
               <span className="truncate max-w-[180px]">
-                {currentSite?.name ?? (sites.length ? "Select site" : "No sites")}
+                {currentSite?.name ??
+                  (sites.length ? "Select site" : "No sites")}
               </span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             </Button>
@@ -148,12 +199,20 @@ export function TopBar() {
           <DropdownMenuContent align="start" className="w-60">
             <DropdownMenuLabel>Sites</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {sites.length === 0 && <div className="px-2 py-3 text-xs text-zinc-500">This project has no sites.</div>}
+            {sites.length === 0 && (
+              <div className="px-2 py-3 text-xs text-zinc-500">
+                This project has no sites.
+              </div>
+            )}
             {sites.map((s) => (
               <DropdownMenuItem
                 key={s.id}
                 onClick={() => setActiveSite(s.id)}
-                className={s.id === activeSiteId ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold" : ""}
+                className={
+                  s.id === activeSiteId
+                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold"
+                    : ""
+                }
               >
                 {s.name}
               </DropdownMenuItem>
@@ -170,29 +229,54 @@ export function TopBar() {
         >
           <Search className="h-3.5 w-3.5" />
           <span className="hidden xl:inline">Search</span>
-          <kbd className="rounded bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+          <kbd className="rounded bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px]">
+            ⌘K
+          </kbd>
         </button>
-        <Button variant="outline" size="icon" onClick={openSearch} className={`md:hidden ${iconButton}`} aria-label="Search">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={openSearch}
+          className={`md:hidden ${iconButton}`}
+          aria-label="Search"
+        >
           <Search className="h-4 w-4" />
         </Button>
         <div className="md:hidden">
           <DemoSourcesDrawer
             trigger={
-              <Button variant="outline" size="icon" className={iconButton} title="Help: Demo Sources">
+              <Button
+                variant="outline"
+                size="icon"
+                className={iconButton}
+                title="Help: Demo Sources"
+              >
                 <HelpCircle className="h-4 w-4 text-amber-500" />
               </Button>
             }
           />
         </div>
 
-        <span className="hidden sm:flex h-9 w-6 items-center justify-center" title={`Live updates: ${connectionStatus}`}>
-          <StatusDot status={connectionStatus} size="sm" pulse={connectionStatus === "connected"} />
+        <span
+          className="hidden sm:flex h-9 w-6 items-center justify-center"
+          title={`Live updates: ${connectionStatus}`}
+        >
+          <StatusDot
+            status={connectionStatus}
+            size="sm"
+            pulse={connectionStatus === "connected"}
+          />
         </span>
 
         <div className="hidden md:flex items-center gap-1.5">
           <ConnectSourceModal
             trigger={
-              <Button variant="outline" size="icon" className={iconButton} title="Connect a data source">
+              <Button
+                variant="outline"
+                size="icon"
+                className={iconButton}
+                title="Connect a data source"
+              >
                 <PlugZap className="h-4 w-4" />
               </Button>
             }
@@ -220,7 +304,9 @@ export function TopBar() {
           onClick={toggleAudio}
           title={audioEnabled ? "Mute alert chimes" : "Unmute alert chimes"}
           className={iconButton}
-          aria-label={audioEnabled ? "Mute alert sounds" : "Unmute alert sounds"}
+          aria-label={
+            audioEnabled ? "Mute alert sounds" : "Unmute alert sounds"
+          }
         >
           {audioEnabled ? (
             <Volume2 className="h-4 w-4" />
@@ -241,7 +327,12 @@ export function TopBar() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className={`relative ${iconButton}`} aria-label="Recent alerts">
+            <Button
+              variant="outline"
+              size="icon"
+              className={`relative ${iconButton}`}
+              aria-label="Recent alerts"
+            >
               <Bell className="h-4 w-4" />
               {liveAlerts.length > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
@@ -252,14 +343,35 @@ export function TopBar() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 p-2">
             <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="text-xs font-semibold text-zinc-500">Recent alerts</span>
-              <button onClick={() => router.push("/alerts")} className="text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline">
-                View all
-              </button>
+              <span className="text-xs font-semibold text-zinc-500">
+                Recent alerts
+              </span>
+              <div className="flex items-center gap-2.5">
+                {liveAlerts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearLiveAlerts();
+                      toast.dismiss();
+                    }}
+                    className="text-xs font-medium text-zinc-500 hover:text-red-500 transition-colors cursor-pointer"
+                  >
+                    Clear all
+                  </button>
+                )}
+                <button
+                  onClick={() => router.push("/alerts")}
+                  className="text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                >
+                  View all
+                </button>
+              </div>
             </div>
             <DropdownMenuSeparator />
             {liveAlerts.length === 0 ? (
-              <div className="py-6 text-center text-xs text-zinc-500">No new alerts this session</div>
+              <div className="py-6 text-center text-xs text-zinc-500">
+                No new alerts this session
+              </div>
             ) : (
               <div className="max-h-72 overflow-y-auto space-y-1">
                 {liveAlerts.slice(0, 5).map((a) => (
@@ -269,12 +381,18 @@ export function TopBar() {
                     className="w-full rounded-md p-2 text-left text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   >
                     <div className="flex items-center justify-between">
-                      <span className={`font-semibold capitalize ${a.severity === "critical" ? "text-red-500" : "text-amber-500"}`}>
+                      <span
+                        className={`font-semibold capitalize ${a.severity === "critical" ? "text-red-500" : "text-amber-500"}`}
+                      >
                         {a.severity}
                       </span>
-                      <span className="text-[11px] text-zinc-400">{new Date(a.ts).toLocaleTimeString()}</span>
+                      <span className="text-[11px] text-zinc-400">
+                        {new Date(a.ts).toLocaleTimeString()}
+                      </span>
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-zinc-700 dark:text-zinc-300">{a.message}</p>
+                    <p className="mt-0.5 line-clamp-2 text-zinc-700 dark:text-zinc-300">
+                      {a.message}
+                    </p>
                   </button>
                 ))}
               </div>
@@ -295,15 +413,21 @@ export function TopBar() {
                 <span className="max-w-[120px] truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                   {user?.full_name ?? "…"}
                 </span>
-                <span className="text-[11px] capitalize text-zinc-500">{user?.role?.replace(/_/g, " ") ?? ""}</span>
+                <span className="text-[11px] capitalize text-zinc-500">
+                  {user?.role?.replace(/_/g, " ") ?? ""}
+                </span>
               </span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
               <div className="flex flex-col">
-                <span className="text-sm font-semibold">{user?.full_name ?? "Signed in"}</span>
-                <span className="text-xs font-normal text-zinc-500">{user?.email}</span>
+                <span className="text-sm font-semibold">
+                  {user?.full_name ?? "Signed in"}
+                </span>
+                <span className="text-xs font-normal text-zinc-500">
+                  {user?.email}
+                </span>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

@@ -14,6 +14,7 @@ from app.api.v1.notifications import router as notifications_router
 from app.api.v1.search import router as search_router
 from app.api.v1.storage import router as storage_router
 from app.api.v1.health import router as health_router
+from app.api.v1.assistant import router as assistant_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
 
@@ -32,3 +33,4 @@ api_v1_router.include_router(notifications_router)
 api_v1_router.include_router(search_router)
 api_v1_router.include_router(storage_router)
 api_v1_router.include_router(health_router)
+api_v1_router.include_router(assistant_router)

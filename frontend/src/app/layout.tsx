@@ -64,7 +64,9 @@ export default function RootLayout({
             <SocketProvider>
               {children}
               <Toaster
-                position="top-right"
+                position="top-center"
+                visibleToasts={2}
+                duration={3500}
                 richColors
                 closeButton
               />

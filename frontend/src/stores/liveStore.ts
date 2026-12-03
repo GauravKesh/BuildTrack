@@ -71,6 +71,7 @@ interface LiveState {
   updateCameraStatus: (camera_id: string, status: string, fps: number) => void;
   updateCVDetection: (detection: CVDetectionEvent) => void;
   addLiveAlert: (alert: LiveAlertEvent) => void;
+  clearLiveAlerts: () => void;
 }
 
 const MAX_HISTORY_POINTS = 30;
@@ -142,4 +143,6 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       };
     });
   },
+
+  clearLiveAlerts: () => set({ liveAlerts: [] }),
 }));

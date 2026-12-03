@@ -60,14 +60,12 @@ function getMetricUnit(type: string): string {
   }
 }
 
-export function ConnectSourceModal({
-  trigger,
-}: {
-  trigger?: React.ReactNode;
-}) {
+export function ConnectSourceModal({ trigger }: { trigger?: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [sourceType, setSourceType] = useState<"rtsp" | "http" | "mqtt" | "poll">("rtsp");
+  const [sourceType, setSourceType] = useState<
+    "rtsp" | "http" | "mqtt" | "poll"
+  >("rtsp");
 
   // Camera Form States
   const [rtspUrl, setRtspUrl] = useState("");
@@ -86,12 +84,18 @@ export function ConnectSourceModal({
   // IoT Sensor Form states
   const [deviceName, setDeviceName] = useState("Tower B Dust Monitor");
   const [sensorType, setSensorType] = useState("pm25");
-  const [registeredSensorId, setRegisteredSensorId] = useState<string | null>(null);
+  const [registeredSensorId, setRegisteredSensorId] = useState<string | null>(
+    null,
+  );
   const [isRegisteringRestSensor, setIsRegisteringRestSensor] = useState(false);
 
   // Poll / SSE Sensor states
-  const [deviceEndpoint, setDeviceEndpoint] = useState("http://localhost:8090/sensors/gas/stream");
-  const [pollDeviceName, setPollDeviceName] = useState("North Pit Hazardous Gas Monitor");
+  const [deviceEndpoint, setDeviceEndpoint] = useState(
+    "http://localhost:8090/sensors/gas/stream",
+  );
+  const [pollDeviceName, setPollDeviceName] = useState(
+    "North Pit Hazardous Gas Monitor",
+  );
   const [pollSensorType, setPollSensorType] = useState("gas");
   const [pollSensorCode, setPollSensorCode] = useState("");
   const [pollUnit, setPollUnit] = useState("ppm");
@@ -112,9 +116,10 @@ export function ConnectSourceModal({
   const activeSiteId = useProjectStore((s) => s.activeSiteId);
   const ingestKey = "buildtrack_ingest_secret_key_2026";
 
-  const effectiveSensorId = registeredSensorId || "f7cbf373-22c9-414e-82e1-0cc7e60b55fe";
+  const effectiveSensorId =
+    registeredSensorId || "f7cbf373-22c9-414e-82e1-0cc7e60b55fe";
   const [mqttTopic, setMqttTopic] = useState(
-    `sites/${activeSiteId || "0907d5cb-7682-48b7-b78d-c999ce138f34"}/sensors/${sensorType}/${effectiveSensorId}`
+    `sites/${activeSiteId || "0907d5cb-7682-48b7-b78d-c999ce138f34"}/sensors/${sensorType}/${effectiveSensorId}`,
   );
   const [copied, setCopied] = useState(false);
 
@@ -151,12 +156,17 @@ export function ConnectSourceModal({
       });
       setTestResult(res);
       if (res.ok) {
-        toast.success(`Stream reachable! (${res.width}x${res.height} @ ${res.fps || 10} FPS)`);
+        toast.success(
+          `Stream reachable! (${res.width}x${res.height} @ ${res.fps || 10} FPS)`,
+        );
       } else {
-        toast.error(`Connection failed: ${res.error || "Unable to reach stream"}`);
+        toast.error(
+          `Connection failed: ${res.error || "Unable to reach stream"}`,
+        );
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || "Connection test failed";
+      const msg =
+        err?.response?.data?.detail || err?.message || "Connection test failed";
       setTestResult({ ok: false, error: msg });
       toast.error(msg);
     } finally {
@@ -179,14 +189,14 @@ export function ConnectSourceModal({
       (rtspUrl.includes("excavation")
         ? "Excavation Pit Camera"
         : rtspUrl.includes("tower-crane")
-        ? "Tower Crane Camera"
-        : rtspUrl.includes("north-gate")
-        ? "North Perimeter Gate"
-        : rtspUrl.includes("concrete-deck")
-        ? "Concrete Pour Deck"
-        : rtspUrl.includes("synthetic-yard")
-        ? "Synthetic Construction Yard"
-        : `Camera ${rtspUrl.split("/").pop()?.replace(".mjpg", "") || "Feed"}`);
+          ? "Tower Crane Camera"
+          : rtspUrl.includes("north-gate")
+            ? "North Perimeter Gate"
+            : rtspUrl.includes("concrete-deck")
+              ? "Concrete Pour Deck"
+              : rtspUrl.includes("synthetic-yard")
+                ? "Synthetic Construction Yard"
+                : `Camera ${rtspUrl.split("/").pop()?.replace(".mjpg", "") || "Feed"}`);
 
     const derivedCode =
       cameraCode.trim() || `CAM-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -203,15 +213,22 @@ export function ConnectSourceModal({
 
       playNotificationSound("success");
       toast.success(`Camera "${derivedName}" connected to site!`);
-      await queryClient.invalidateQueries({ queryKey: ["cameras", activeSiteId] });
-      await queryClient.invalidateQueries({ queryKey: ["sites", activeSiteId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["cameras", activeSiteId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["sites", activeSiteId],
+      });
       setOpen(false);
       setRtspUrl("");
       setCameraName("");
       setCameraCode("");
       setTestResult(null);
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || "Failed to register camera";
+      const msg =
+        err?.response?.data?.detail ||
+        err?.message ||
+        "Failed to register camera";
       toast.error(msg);
     } finally {
       setIsAddingCamera(false);
@@ -228,19 +245,29 @@ export function ConnectSourceModal({
     try {
       const code = `SENS-${sensorType.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const unit = getMetricUnit(sensorType);
-      const res = await apiClient.post<any>(`/api/v1/sites/${activeSiteId}/sensors`, {
-        name: deviceName.trim() || `${sensorType.toUpperCase()} Sensor`,
-        sensor_code: code,
-        sensor_type: sensorType,
-        unit: unit,
-      });
+      const res = await apiClient.post<any>(
+        `/api/v1/sites/${activeSiteId}/sensors`,
+        {
+          name: deviceName.trim() || `${sensorType.toUpperCase()} Sensor`,
+          sensor_code: code,
+          sensor_type: sensorType,
+          unit: unit,
+        },
+      );
       setRegisteredSensorId(res.id);
       playNotificationSound("success");
       toast.success(`Sensor registered! ID: ${res.id}`);
-      await queryClient.invalidateQueries({ queryKey: ["sensors", activeSiteId] });
-      await queryClient.invalidateQueries({ queryKey: ["sites", activeSiteId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["sensors", activeSiteId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["sites", activeSiteId],
+      });
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || "Failed to register sensor";
+      const msg =
+        err?.response?.data?.detail ||
+        err?.message ||
+        "Failed to register sensor";
       toast.error(msg);
     } finally {
       setIsRegisteringRestSensor(false);
@@ -263,14 +290,17 @@ export function ConnectSourceModal({
       setSourceTestResult(res);
       if (res.ok) {
         toast.success(
-          `Reachable via ${res.format?.toUpperCase()} (${res.elapsed_ms || 15}ms)! Value: ${res.value} ${res.unit || pollUnit}`
+          `Reachable via ${res.format?.toUpperCase()} (${res.elapsed_ms || 15}ms)! Value: ${res.value} ${res.unit || pollUnit}`,
         );
         if (res.unit) setPollUnit(res.unit);
       } else {
-        toast.error(`Connection failed: ${res.error || "Unable to reach endpoint"}`);
+        toast.error(
+          `Connection failed: ${res.error || "Unable to reach endpoint"}`,
+        );
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || "Source test failed";
+      const msg =
+        err?.response?.data?.detail || err?.message || "Source test failed";
       setSourceTestResult({ ok: false, error: msg });
       toast.error(msg);
     } finally {
@@ -288,9 +318,11 @@ export function ConnectSourceModal({
       toast.error("No active site selected");
       return;
     }
-    const derivedName = pollDeviceName.trim() || `${pollSensorType.toUpperCase()} Device Stream`;
+    const derivedName =
+      pollDeviceName.trim() || `${pollSensorType.toUpperCase()} Device Stream`;
     const derivedCode =
-      pollSensorCode.trim() || `SENS-${pollSensorType.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      pollSensorCode.trim() ||
+      `SENS-${pollSensorType.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     setIsAddingSourceSensor(true);
     try {
@@ -303,12 +335,19 @@ export function ConnectSourceModal({
       });
       playNotificationSound("success");
       toast.success(`Connected sensor "${derivedName}" with live pull source!`);
-      await queryClient.invalidateQueries({ queryKey: ["sensors", activeSiteId] });
-      await queryClient.invalidateQueries({ queryKey: ["sites", activeSiteId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["sensors", activeSiteId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["sites", activeSiteId],
+      });
       setOpen(false);
       setSourceTestResult(null);
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || "Failed to connect sensor";
+      const msg =
+        err?.response?.data?.detail ||
+        err?.message ||
+        "Failed to connect sensor";
       toast.error(msg);
     } finally {
       setIsAddingSourceSensor(false);
@@ -342,7 +381,8 @@ export function ConnectSourceModal({
                   Connect External Hardware & Camera Streams
                 </DialogTitle>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Paste your camera feed URL or ingest telemetry from field sensors.
+                  Paste your camera feed URL or ingest telemetry from field
+                  sensors.
                 </p>
               </div>
             </div>
@@ -364,21 +404,36 @@ export function ConnectSourceModal({
 
         <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
           {/* Protocol selector tabs */}
-          <Tabs value={sourceType} onValueChange={(v) => setSourceType(v as any)}>
+          <Tabs
+            value={sourceType}
+            onValueChange={(v) => setSourceType(v as any)}
+          >
             <TabsList className="grid grid-cols-4 w-full">
-              <TabsTrigger value="rtsp" className="text-xs gap-1.5 font-semibold">
+              <TabsTrigger
+                value="rtsp"
+                className="text-xs gap-1.5 font-semibold"
+              >
                 <Video className="h-3.5 w-3.5" />
                 <span>Camera Feed</span>
               </TabsTrigger>
-              <TabsTrigger value="http" className="text-xs gap-1.5 font-semibold">
+              <TabsTrigger
+                value="http"
+                className="text-xs gap-1.5 font-semibold"
+              >
                 <Globe className="h-3.5 w-3.5" />
                 <span>REST / POST</span>
               </TabsTrigger>
-              <TabsTrigger value="mqtt" className="text-xs gap-1.5 font-semibold">
+              <TabsTrigger
+                value="mqtt"
+                className="text-xs gap-1.5 font-semibold"
+              >
                 <Radio className="h-3.5 w-3.5" />
                 <span>MQTT Broker</span>
               </TabsTrigger>
-              <TabsTrigger value="poll" className="text-xs gap-1.5 font-semibold">
+              <TabsTrigger
+                value="poll"
+                className="text-xs gap-1.5 font-semibold"
+              >
                 <Terminal className="h-3.5 w-3.5" />
                 <span>API Polling / SSE</span>
               </TabsTrigger>
@@ -394,10 +449,30 @@ export function ConnectSourceModal({
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: "Excavation Cam", url: "http://localhost:8090/cameras/excavation.mjpg", name: "Excavation Pit Camera", code: "CAM-EXCAV-01" },
-                    { label: "Tower Crane Hook", url: "http://localhost:8090/cameras/tower-crane.mjpg", name: "Tower Crane Hook Cam", code: "CAM-CRANE-02" },
-                    { label: "North Gate", url: "http://localhost:8090/cameras/north-gate.mjpg", name: "North Perimeter Gate", code: "CAM-GATE-03" },
-                    { label: "Concrete Deck", url: "http://localhost:8090/cameras/concrete-deck.mjpg", name: "Concrete Pour Deck", code: "CAM-DECK-04" },
+                    {
+                      label: "Excavation Cam",
+                      url: "http://localhost:8090/cameras/excavation.mjpg",
+                      name: "Excavation Pit Camera",
+                      code: "CAM-EXCAV-01",
+                    },
+                    {
+                      label: "Tower Crane Hook",
+                      url: "http://localhost:8090/cameras/tower-crane.mjpg",
+                      name: "Tower Crane Hook Cam",
+                      code: "CAM-CRANE-02",
+                    },
+                    {
+                      label: "North Gate",
+                      url: "http://localhost:8090/cameras/north-gate.mjpg",
+                      name: "North Perimeter Gate",
+                      code: "CAM-GATE-03",
+                    },
+                    {
+                      label: "Concrete Deck",
+                      url: "http://localhost:8090/cameras/concrete-deck.mjpg",
+                      name: "Concrete Pour Deck",
+                      code: "CAM-DECK-04",
+                    },
                   ].map((preset) => (
                     <button
                       key={preset.code}
@@ -436,7 +511,9 @@ export function ConnectSourceModal({
                           toast.info("Pasted URL from clipboard");
                         }
                       } catch {
-                        toast.info("Paste your endpoint directly into the input");
+                        toast.info(
+                          "Paste your endpoint directly into the input",
+                        );
                       }
                     }}
                     className="h-6 px-2 text-[11px] gap-1 text-zinc-500 hover:text-amber-500 cursor-pointer"
@@ -455,7 +532,9 @@ export function ConnectSourceModal({
                   className="font-mono text-xs bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
                 />
                 <span className="text-[11px] text-zinc-500">
-                  Accepts HTTP MJPEG (<code className="font-mono text-amber-500">.mjpg</code>) or RTSP streams from the device simulator or network cameras.
+                  Accepts HTTP MJPEG (
+                  <code className="font-mono text-amber-500">.mjpg</code>) or
+                  RTSP streams from the device simulator or network cameras.
                 </span>
               </div>
 
@@ -503,15 +582,21 @@ export function ConnectSourceModal({
                     <div className="font-mono text-[11px]">
                       {testResult.ok ? (
                         <span>
-                          Stream Verified: {testResult.width}x{testResult.height} @ {testResult.fps || 10} FPS
+                          Stream Verified: {testResult.width}x
+                          {testResult.height} @ {testResult.fps || 10} FPS
                         </span>
                       ) : (
-                        <span>Error: {testResult.error || "Connection failed"}</span>
+                        <span>
+                          Error: {testResult.error || "Connection failed"}
+                        </span>
                       )}
                     </div>
                   </div>
                   {testResult.ok && (
-                    <Badge variant="outline" className="border-emerald-500/40 text-emerald-400 font-mono text-[10px]">
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-500/40 text-emerald-400 font-mono text-[10px]"
+                    >
                       Ready
                     </Badge>
                   )}
@@ -519,25 +604,26 @@ export function ConnectSourceModal({
               )}
 
               {/* Live Preview Box if URL is entered */}
-              {rtspUrl && (rtspUrl.includes(".mjpg") || rtspUrl.includes(":8090")) && (
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                    <span className="font-mono">Live Stream Preview</span>
-                    <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Streaming
-                    </span>
+              {rtspUrl &&
+                (rtspUrl.includes(".mjpg") || rtspUrl.includes(":8090")) && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                      <span className="font-mono">Live Stream Preview</span>
+                      <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        Streaming
+                      </span>
+                    </div>
+                    <div className="relative aspect-video w-full max-h-44 rounded-lg overflow-hidden bg-black border border-zinc-800 flex items-center justify-center">
+                      <img
+                        src={rtspUrl}
+                        alt="Stream test preview"
+                        className="w-full h-full object-cover"
+                        onError={() => {}}
+                      />
+                    </div>
                   </div>
-                  <div className="relative aspect-video w-full max-h-44 rounded-lg overflow-hidden bg-black border border-zinc-800 flex items-center justify-center">
-                    <img
-                      src={rtspUrl}
-                      alt="Stream test preview"
-                      className="w-full h-full object-cover"
-                      onError={() => {}}
-                    />
-                  </div>
-                </div>
-              )}
+                )}
 
               {/* Connection Buttons */}
               <div className="pt-2 flex items-center justify-end gap-2">
@@ -585,7 +671,9 @@ export function ConnectSourceModal({
             <TabsContent value="http" className="space-y-3 pt-3">
               <div className="grid grid-cols-2 gap-3 text-xs mb-2">
                 <div className="space-y-1">
-                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">Device Label</label>
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    Device Label
+                  </label>
                   <Input
                     value={deviceName}
                     onChange={(e) => setDeviceName(e.target.value)}
@@ -595,7 +683,9 @@ export function ConnectSourceModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">Telemetry Metric Type</label>
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    Telemetry Metric Type
+                  </label>
                   <select
                     value={sensorType}
                     onChange={(e) => setSensorType(e.target.value)}
@@ -618,10 +708,14 @@ export function ConnectSourceModal({
                 <div>
                   <div className="font-semibold text-amber-500 flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5" />
-                    {registeredSensorId ? "Sensor Registered Successfully" : "Register Sensor in Database First"}
+                    {registeredSensorId
+                      ? "Sensor Registered Successfully"
+                      : "Register Sensor in Database First"}
                   </div>
                   <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
-                    {registeredSensorId ? `Sensor UUID: ${registeredSensorId}` : "Generates an official UUID to link incoming telemetry."}
+                    {registeredSensorId
+                      ? `Sensor UUID: ${registeredSensorId}`
+                      : "Generates an official UUID to link incoming telemetry."}
                   </div>
                 </div>
                 {!registeredSensorId ? (
@@ -643,7 +737,10 @@ export function ConnectSourceModal({
                     )}
                   </Button>
                 ) : (
-                  <Badge variant="outline" className="border-emerald-500 text-emerald-400 font-mono text-[10px]">
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-500 text-emerald-400 font-mono text-[10px]"
+                  >
                     Active ID Linked
                   </Badge>
                 )}
@@ -654,13 +751,18 @@ export function ConnectSourceModal({
                   <span className="font-semibold text-zinc-700 dark:text-zinc-300">
                     Direct Ingestion Endpoint
                   </span>
-                  <Badge variant="outline" className="font-mono text-[10px] text-amber-500 border-amber-500/30">
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-[10px] text-amber-500 border-amber-500/30"
+                  >
                     POST JSON
                   </Badge>
                 </div>
                 <div className="p-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-800 dark:text-zinc-200 flex items-center justify-between">
                   <span className="truncate">/api/v1/telemetry/ingest</span>
-                  <span className="text-[10px] text-zinc-400">Port 8000 / 3000</span>
+                  <span className="text-[10px] text-zinc-400">
+                    Port 8000 / 3000
+                  </span>
                 </div>
               </div>
 
@@ -677,7 +779,11 @@ export function ConnectSourceModal({
                     onClick={() => handleCopy(curlExample)}
                     className="h-6 px-2 text-[11px] gap-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
                   >
-                    {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                    {copied ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
                     {copied ? "Copied" : "Copy"}
                   </Button>
                 </div>
@@ -699,24 +805,37 @@ export function ConnectSourceModal({
                   className="font-mono text-xs bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
                 />
                 <span className="text-[11px] text-zinc-500">
-                  Broker Address: <b className="font-mono text-zinc-300">mqtt://localhost:1883</b> (Mosquitto) • Topic: <code className="font-mono text-amber-500">sites/&#123;site_id&#125;/sensors/&#123;type&#125;/&#123;sensor_id&#125;</code>
+                  Broker Address:{" "}
+                  <b className="font-mono text-zinc-300">
+                    mqtt://localhost:1883
+                  </b>{" "}
+                  (Mosquitto) • Topic:{" "}
+                  <code className="font-mono text-amber-500">
+                    sites/&#123;site_id&#125;/sensors/&#123;type&#125;/&#123;sensor_id&#125;
+                  </code>
                 </span>
               </div>
 
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-zinc-400">Publish Test Reading via CLI</span>
+                  <span className="text-[11px] font-semibold text-zinc-400">
+                    Publish Test Reading via CLI
+                  </span>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() =>
                       handleCopy(
-                        `mosquitto_pub -h localhost -p 1883 -t '${mqttTopic}' -m '{"value": 12.5, "unit": "ppm"}'`
+                        `mosquitto_pub -h localhost -p 1883 -t '${mqttTopic}' -m '{"value": 12.5, "unit": "ppm"}'`,
                       )
                     }
                     className="h-6 px-2 text-[11px] gap-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
                   >
-                    {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                    {copied ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
                     {copied ? "Copied" : "Copy"}
                   </Button>
                 </div>
@@ -736,10 +855,34 @@ export function ConnectSourceModal({
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: "Gas SSE Stream", url: "http://localhost:8090/sensors/gas/stream", name: "North Pit Gas Monitor", type: "gas", unit: "ppm" },
-                    { label: "Temp JSON", url: "http://localhost:8090/sensors/temperature.json", name: "Pour Area Temp Sensor", type: "temperature", unit: "°C" },
-                    { label: "Dust JSON", url: "http://localhost:8090/sensors/dust.json", name: "Haul Road PM2.5 Monitor", type: "dust", unit: "µg/m³" },
-                    { label: "Vibration SSE", url: "http://localhost:8090/sensors/vibration/stream", name: "Crane Rig Vibration Sensor", type: "vibration", unit: "mm/s" },
+                    {
+                      label: "Gas SSE Stream",
+                      url: "http://localhost:8090/sensors/gas/stream",
+                      name: "North Pit Gas Monitor",
+                      type: "gas",
+                      unit: "ppm",
+                    },
+                    {
+                      label: "Temp JSON",
+                      url: "http://localhost:8090/sensors/temperature.json",
+                      name: "Pour Area Temp Sensor",
+                      type: "temperature",
+                      unit: "°C",
+                    },
+                    {
+                      label: "Dust JSON",
+                      url: "http://localhost:8090/sensors/dust.json",
+                      name: "Haul Road PM2.5 Monitor",
+                      type: "dust",
+                      unit: "µg/m³",
+                    },
+                    {
+                      label: "Vibration SSE",
+                      url: "http://localhost:8090/sensors/vibration/stream",
+                      name: "Crane Rig Vibration Sensor",
+                      type: "vibration",
+                      unit: "mm/s",
+                    },
                   ].map((preset) => (
                     <button
                       key={preset.label}
@@ -763,7 +906,8 @@ export function ConnectSourceModal({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="font-semibold text-zinc-700 dark:text-zinc-300">
-                    Device Endpoint URL (BuildTrack Connects via SSE or Polls Every 5s)
+                    Device Endpoint URL (BuildTrack Connects via SSE or Polls
+                    Every 5s)
                   </label>
                   <Button
                     type="button"
@@ -778,7 +922,9 @@ export function ConnectSourceModal({
                           toast.info("Pasted endpoint from clipboard");
                         }
                       } catch {
-                        toast.info("Paste your endpoint directly into the input");
+                        toast.info(
+                          "Paste your endpoint directly into the input",
+                        );
                       }
                     }}
                     className="h-6 px-2 text-[11px] gap-1 text-zinc-500 hover:text-amber-500 cursor-pointer"
@@ -801,7 +947,9 @@ export function ConnectSourceModal({
               {/* Sensor Parameters */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">Device Name</label>
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    Device Name
+                  </label>
                   <Input
                     value={pollDeviceName}
                     onChange={(e) => setPollDeviceName(e.target.value)}
@@ -810,7 +958,9 @@ export function ConnectSourceModal({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">Sensor Metric Type</label>
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    Sensor Metric Type
+                  </label>
                   <select
                     value={pollSensorType}
                     onChange={(e) => {
@@ -830,7 +980,9 @@ export function ConnectSourceModal({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">Measurement Unit</label>
+                  <label className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    Measurement Unit
+                  </label>
                   <Input
                     value={pollUnit}
                     onChange={(e) => setPollUnit(e.target.value)}
@@ -859,24 +1011,34 @@ export function ConnectSourceModal({
                       <div className="font-mono text-[11px]">
                         {sourceTestResult.ok ? (
                           <span>
-                            Connected: {sourceTestResult.format?.toUpperCase()} stream verified ({sourceTestResult.elapsed_ms || 20}ms)
+                            Connected: {sourceTestResult.format?.toUpperCase()}{" "}
+                            stream verified ({sourceTestResult.elapsed_ms || 20}
+                            ms)
                           </span>
                         ) : (
-                          <span>Error: {sourceTestResult.error || "Connection failed"}</span>
+                          <span>
+                            Error:{" "}
+                            {sourceTestResult.error || "Connection failed"}
+                          </span>
                         )}
                       </div>
                     </div>
                     {sourceTestResult.ok && (
-                      <Badge variant="outline" className="border-emerald-500/40 text-emerald-400 font-mono text-[10px]">
-                        {sourceTestResult.value} {sourceTestResult.unit || pollUnit}
+                      <Badge
+                        variant="outline"
+                        className="border-emerald-500/40 text-emerald-400 font-mono text-[10px]"
+                      >
+                        {sourceTestResult.value}{" "}
+                        {sourceTestResult.unit || pollUnit}
                       </Badge>
                     )}
                   </div>
-                  {sourceTestResult.warnings && sourceTestResult.warnings.length > 0 && (
-                    <div className="text-[10px] text-amber-400/90 font-mono pl-6">
-                      Warning: {sourceTestResult.warnings.join(", ")}
-                    </div>
-                  )}
+                  {sourceTestResult.warnings &&
+                    sourceTestResult.warnings.length > 0 && (
+                      <div className="text-[10px] text-amber-400/90 font-mono pl-6">
+                        Warning: {sourceTestResult.warnings.join(", ")}
+                      </div>
+                    )}
                 </div>
               )}
 

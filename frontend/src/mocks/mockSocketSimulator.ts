@@ -117,7 +117,13 @@ class MockSocketSimulator {
         useLiveStore.getState().addLiveAlert(mockAlert);
         playNotificationSound(mockAlert.severity);
         toast.warning(mockAlert.message, {
+          id: `alert-${mockAlert.alert_id}`,
+          duration: 4000,
           description: `Severity: ${mockAlert.severity.toUpperCase()}`,
+          action: {
+            label: "Clear all",
+            onClick: () => toast.dismiss(),
+          },
         });
       }
     }, 1000);

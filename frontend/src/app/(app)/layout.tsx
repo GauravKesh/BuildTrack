@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import { CommandPalette } from "@/components/common/CommandPalette";
+import { SafetyChatbot } from "@/components/assistant/SafetyChatbot";
 import { useAuthStore } from "@/stores/authStore";
 import { apiClient } from "@/lib/api/client";
 import { env } from "@/env";
@@ -53,6 +54,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <CommandPalette />
+      <SafetyChatbot />
       <ProjectSelectionSync />
     </div>
   );

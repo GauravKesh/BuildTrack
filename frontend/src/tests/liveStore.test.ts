@@ -69,5 +69,9 @@ describe("useLiveStore", () => {
     // Duplicate add
     useLiveStore.getState().addLiveAlert(alert1);
     expect(useLiveStore.getState().liveAlerts.length).toBe(1);
+
+    // Clear all alerts
+    useLiveStore.getState().clearLiveAlerts();
+    expect(useLiveStore.getState().liveAlerts.length).toBe(0);
   });
 });

@@ -318,7 +318,7 @@ export default function SiteMapPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[740px]">
         {/* Left: GIS Map */}
-        <div className="lg:col-span-2 h-full rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-md relative">
+        <div className="lg:col-span-2 h-full rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-md relative isolate z-0">
           <SiteMapLeaflet
             mapData={normalizedMap}
             selectedZone={selectedZone}

@@ -228,7 +228,7 @@ export default function SiteMapLeaflet({
   };
 
   return (
-    <div className="relative h-full w-full select-none overflow-hidden">
+    <div className="relative isolate z-0 h-full w-full select-none overflow-hidden">
       {/* Top Floating Control Bar - Must be z-[1001] to float above Leaflet's z-index: 400-1000 layers */}
       <div className="absolute top-3 left-3 right-3 z-[1001] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
         {/* Left: View Mode Toggle & Drawing Indicator */}

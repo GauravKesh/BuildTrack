@@ -96,27 +96,48 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
           }
         });
 
+        let lastToastAt = 0;
+
         socket.on("alert:new", (event: { data: LiveAlertEvent }) => {
           const alert = event?.data;
           if (alert) {
             useLiveStore.getState().addLiveAlert(alert);
             queryClient.invalidateQueries({ queryKey: ["alerts"] });
 
+            // Avoid flooding the screen when multiple alerts fire in a burst
+            const now = Date.now();
+            if (now - lastToastAt < 2500 && alert.severity !== "critical") {
+              return;
+            }
+            lastToastAt = now;
+
+            const toastOpts = {
+              id: `alert-${alert.alert_id}`,
+              duration: 4000,
+              action: {
+                label: "Clear all",
+                onClick: () => toast.dismiss(),
+              },
+            };
+
             // Distinct sound based on alert severity
             if (alert.severity === "critical") {
               playNotificationSound("critical");
               toast.error(alert.message, {
-                description: `CRITICAL ALERT: ${alert.message}`,
+                ...toastOpts,
+                description: `CRITICAL ALERT`,
               });
             } else if (alert.severity === "warning") {
               playNotificationSound("warning");
               toast.warning(alert.message, {
-                description: `WARNING: ${alert.message}`,
+                ...toastOpts,
+                description: `WARNING ALERT`,
               });
             } else {
               playNotificationSound("info");
               toast.info(alert.message, {
-                description: `Info Alert Triggered`,
+                ...toastOpts,
+                description: `Info Alert`,
               });
             }
           }
@@ -129,7 +150,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.on("incident:new", () => {
           queryClient.invalidateQueries({ queryKey: ["incidents"] });
           playNotificationSound("critical");
-          toast.error("New safety incident reported!");
+          toast.error("New safety incident reported!", {
+            id: "incident-new",
+            duration: 4500,
+            action: {
+              label: "Clear all",
+              onClick: () => toast.dismiss(),
+            },
+          });
         });
 
         socket.on("incident:updated", () => {

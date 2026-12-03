@@ -213,6 +213,10 @@ class Settings(BaseSettings):
     RUN_EMBEDDED_WORKERS: bool = False
     LOG_LEVEL: str = "INFO"
 
+    # AI Assistant (Gemini)
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
     @model_validator(mode="after")
     def _require_real_secret_outside_dev(self):
         # SECRET_KEY signs JWTs and storage download URLs; a known value means forgeable tokens.
